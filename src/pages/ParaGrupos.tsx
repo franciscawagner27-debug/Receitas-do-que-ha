@@ -1,11 +1,6 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 export default function ParaGrupos() {
-  useEffect(() => {
-    document.title = "Receitas do Que Há – Cozinhar para Grupos";
-  }, []);
-
   return (
     <div className="bg-beige text-charcoal">
       <main className="max-w-4xl mx-auto px-6 py-12">

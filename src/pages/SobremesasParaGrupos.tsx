@@ -1,11 +1,6 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 export default function SobremesasParaGrupos() {
-  useEffect(() => {
-    document.title = "Sobremesas para muitas pessoas – Receitas do Que Há";
-  }, []);
-
   return (
     <div className="bg-beige text-charcoal">
       <main className="max-w-4xl mx-auto px-6 py-12">

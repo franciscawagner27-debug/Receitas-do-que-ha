@@ -37,7 +37,6 @@ const AirFryerPage: React.FC = () => {
   }
 
   useEffect(() => {
-    document.title = "Receitas na Air Fryer | Receitas do Que Há";
     fetchRecipes();
   }, []);
 

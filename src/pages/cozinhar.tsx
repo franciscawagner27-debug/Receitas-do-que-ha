@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { recipeIngredients } from "../seo/recipe-content.mjs";
+
+const stepNumberPrefix = /^(?:passo\s+\d+(?:\s*[.):–—-]\s*|\s+)|\(\d+\)\s*|\d+[.)](?=\s|[a-zÀ-ÖØ-öø-ÿ])\s*|\d+\s*[:–—-]\s*(?=[a-zÀ-ÖØ-öø-ÿ]))/i;
 
 const CozinharPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -288,6 +291,8 @@ const CozinharPage: React.FC = () => {
   // ============================================================================
   // RENDER
   // ============================================================================
+  const ingredients = recipeIngredients(recipe.ingredients);
+
   return (
     <div className="min-h-screen bg-beige px-4 py-6">
       <div className="max-w-2xl mx-auto">
@@ -401,13 +406,8 @@ const CozinharPage: React.FC = () => {
         </h3>
 
         <ul className="list-disc list-inside space-y-1 mb-6 text-charcoal">
-          {recipe.ingredients ? (
-            recipe.ingredients
-              .toString()
-              .split(/\n+/)
-              .map((ing: string, idx: number) => (
-                <li key={idx}>{ing.trim()}</li>
-              ))
+          {ingredients.length > 0 ? (
+            ingredients.map((ingredient, idx) => <li key={idx}>{ingredient}</li>)
           ) : (
             <li>Sem ingredientes registados.</li>
           )}
@@ -418,19 +418,11 @@ const CozinharPage: React.FC = () => {
           Receita:
         </h3>
 
-        <p className="whitespace-pre-line leading-relaxed text-charcoal mb-12">
-          {Array.isArray(recipe.steps)
-            ? recipe.steps
-                .flatMap((s: any) =>
-                  s
-                    .toString()
-                    .split(/\n+/)
-                    .map((p: string) => p.trim())
-                    .filter((p: string) => p.length > 0)
-                )
-                .join("\n\n")
-            : recipe.steps}
-        </p>
+        <ol className="list-decimal list-inside space-y-3 leading-relaxed text-charcoal mb-12">
+          {steps.map((step, index) => (
+            <li key={index}>{step.replace(stepNumberPrefix, "")}</li>
+          ))}
+        </ol>
 
       </div>
     </div>

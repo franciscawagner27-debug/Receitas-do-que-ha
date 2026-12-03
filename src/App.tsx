@@ -30,6 +30,9 @@ import Refeicoes20Pessoas from "./pages/Refeicoes20Pessoas";
 import SobremesasParaGrupos from "./pages/SobremesasParaGrupos";
 import ScrollToTop from "./components/ScrollToTop";
 
+import { PageMetadata } from "./seo/browser";
+import { recipePath } from "./seo/metadata.mjs";
+
 // URL da função de IA no Supabase
 const AI_FUNCTION_URL =
   "https://ejnzzxrfqkfxglnmkkyl.supabase.co/functions/v1/ai2";
@@ -63,6 +66,7 @@ export default function App() {
 
   return (
     <>
+      <PageMetadata />
       <ScrollToTop />
 
       <Routes>
@@ -74,7 +78,7 @@ export default function App() {
 
         {/* Página de edição */}
         <Route path="/admin/edit/:id" element={<EditRecipe />} />
-        <Route path="/receita/:id" element={<RecipePage />} />
+        <Route path="/receita/:id" element={<RecipePage key={location.pathname} />} />
         <Route path="/dias-sem-tempo" element={<DiasSemTempoPage />} />
         <Route path="/cozinhar/:id" element={<CozinharPage />} />
         <Route path="/sobre" element={<Sobre />} />
@@ -149,6 +153,21 @@ export default function App() {
 /*                                HOME PAGE                                   */
 /* -------------------------------------------------------------------------- */
 
+function RecipeCardLink({ recipe }: { recipe: Recipe }) {
+  return (
+    <a href={recipePath(recipe.id)} onClick={(event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        event.stopPropagation();
+      } else {
+        // The card opens the existing recipe dialog on an ordinary click.
+        event.preventDefault();
+      }
+    }}>
+      {recipe.title}
+    </a>
+  );
+}
+
 function HomePage() {
   const location = useLocation();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -192,50 +211,6 @@ function HomePage() {
       return updated;
     });
   };
-
-  /* --------------------------- SEO JSON-LD -------------------------------- */
-
-  useEffect(() => {
-    if (!recipes || recipes.length === 0) return;
-
-    document
-      .querySelectorAll("script[data-recipe-json]")
-      .forEach((el) => el.remove());
-
-    recipes.forEach((recipe) => {
-      const script = document.createElement("script");
-      script.type = "application/ld+json";
-      script.setAttribute("data-recipe-json", "true");
-
-      const jsonLD = {
-        "@context": "https://schema.org",
-        "@type": "Recipe",
-        name: recipe.title,
-        image: (recipe as any).image || "",
-        description: `Receita de ${recipe.title} do site Receitas do Que Há.`,
-        author: {
-          "@type": "Person",
-          name: "Francisca Menezes",
-        },
-        recipeIngredient: (recipe as any).ingredients || [],
-        recipeInstructions: Array.isArray((recipe as any).steps)
-          ? (recipe as any).steps.map((s: string) => ({
-              "@type": "HowToStep",
-              text: s,
-            }))
-          : [],
-        totalTime: (recipe as any).time_minutes
-          ? `PT${(recipe as any).time_minutes}M`
-          : undefined,
-        keywords: (recipe as any).tags
-          ? (recipe as any).tags.join(", ")
-          : "",
-      };
-
-      script.textContent = JSON.stringify(jsonLD);
-      document.head.appendChild(script);
-    });
-  }, [recipes]);
 
   /* ----------------------------- FETCH RECEITAS ---------------------------- */
 
@@ -787,7 +762,7 @@ async function fetchRecipes() {
 
                     <div className="p-5">
                       <h3 className="text-xl font-semibold text-olive mb-2">
-                        {r.title}
+                        <RecipeCardLink recipe={r} />
                       </h3>
 
                       {r.time_minutes && (
@@ -874,7 +849,7 @@ async function fetchRecipes() {
 
                       <div className="p-5">
                         <h3 className="text-xl font-semibold text-olive mb-2">
-                          {r.title}
+                          <RecipeCardLink recipe={r} />
                         </h3>
 
                         {r.time_minutes && (
@@ -947,7 +922,7 @@ async function fetchRecipes() {
 
                       <div className="p-5">
                         <h3 className="text-xl font-semibold text-olive mb-2">
-                          {r.title}
+                          <RecipeCardLink recipe={r} />
                         </h3>
 
                         {r.time_minutes && (

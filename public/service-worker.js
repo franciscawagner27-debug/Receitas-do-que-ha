@@ -21,8 +21,10 @@ const ASSETS = [
 // Instalação: guarda ficheiros base
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(ASSETS);
+      // A atualização usa a mesma cache e pode assumir as páginas já abertas.
+      if (self.registration.active) await self.skipWaiting();
     })
   );
 });
@@ -46,26 +48,21 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   // Ignora APIs externas (Supabase, Google Fonts, etc.)
-  if (!url.origin.includes(self.location.origin)) return;
+  if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        // Atualiza cache com nova versão
-        const cloned = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
-        return response;
-      })
-      .catch(() => {
-        // Se falhar (offline)
-        return caches.match(request).then((cached) => {
-          // Se tiver na cache, mostra
-          if (cached) return cached;
-          // Caso contrário, mostra offline.html
-          if (request.mode === 'navigate') {
-            return caches.match('/offline.html');
-          }
-        });
-      })
-  );
+  const network = fetch(request);
+  event.waitUntil(network.then((response) => {
+    const cacheControl = response.headers.get('Cache-Control') || '';
+    if (!response.ok || response.status === 206 || /\bno-store\b/i.test(cacheControl)) return;
+    const cloned = response.clone();
+    return caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
+  }).catch(() => {
+    // Uma falha da rede ou da cache não altera a resposta da navegação.
+  }));
+
+  event.respondWith(network.catch(async () => {
+    const cached = await caches.match(request);
+    if (cached?.ok) return cached;
+    if (request.mode === 'navigate') return caches.match('/offline.html');
+  }));
 });
