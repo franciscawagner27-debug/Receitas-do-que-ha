@@ -6,23 +6,13 @@ import { motion } from "framer-motion";
 import type { Recipe } from "../types";
 import Header from "../components/Header";
 import { Link } from "react-router-dom";
+import { recipePath, SITE_URL } from "../seo/metadata.mjs";
 
 const SemGlutenPage: React.FC = () => {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
 
- useEffect(() => {
-  // SEO da página
-  document.title = "Receitas Sem Glúten | Receitas do Que Há";
-
-  const meta = document.querySelector('meta[name="description"]');
-  if (meta) {
-    meta.setAttribute(
-      "content",
-      "Receitas sem glúten simples e saborosas. Ideais para intolerância ao glúten ou para quem procura opções gluten-free fáceis para o dia a dia."
-    );
-  }
-
+useEffect(() => {
   fetchRecipes();
 }, []);
 
@@ -40,33 +30,26 @@ async function fetchRecipes() {
     });
 
     setRecipes(filtered);
-
-    // JSON-LD para SEO (lista de receitas sem glúten)
-    if (filtered.length > 0) {
-      const script = document.createElement("script");
-      script.type = "application/ld+json";
-
-      const jsonLD = {
-        "@context": "https://schema.org",
-        "@type": "ItemList",
-        name: "Receitas Sem Glúten",
-        itemListElement: filtered.map((recipe, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          url: `https://receitasdoqueha.pt/receita/${recipe.id}`,
-          name: recipe.title
-        }))
-      };
-
-      script.textContent = JSON.stringify(jsonLD);
-      document.head.appendChild(script);
-    }
   }
 
   setLoading(false);
 }
 return (
   <div className="bg-beige min-h-screen text-charcoal font-sans relative">
+    {recipes.length > 0 && (
+      <script type="application/ld+json">{JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Receitas Sem Glúten",
+        itemListElement: recipes.map((recipe, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          url: SITE_URL + recipePath(recipe.id),
+          name: recipe.title,
+        })),
+      })}</script>
+    )}
+
 
     <Header onSelect={() => {}} />
 

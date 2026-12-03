@@ -1,16 +1,40 @@
 {
   "rewrites": [
     {
-      "source": "/privacidade",
-      "destination": "/privacidade/index.html"
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
     },
     {
-      "source": "/admin",
-      "destination": "/"
+      "source": "/:recipeRoute([rR][eE][cC][eE][iI][tT][aA])/:id{/}?",
+      "destination": "/api/page?seoRecipeId=:id"
     },
     {
-      "source": "/(.*)",
-      "destination": "/"
+      "source": "/admin{/}?",
+      "destination": "/_seo/spa.html"
+    },
+    {
+      "source": "/admin/edit/:id{/}?",
+      "destination": "/_seo/spa.html"
+    },
+    {
+      "source": "/cozinhar/:id{/}?",
+      "destination": "/_seo/spa.html"
+    },
+    {
+      "source": "/ingrediente/:ingredient(frango|ovos|arroz|atum|batata|massa|cogumelos|tomate|cebola|alho|cenoura|azeite){/}?",
+      "destination": "/ingrediente/:ingredient/index.html"
+    },
+    {
+      "source": "/ingrediente/:ingredient{/}?",
+      "destination": "/_seo/spa.html"
+    },
+    {
+      "source": "/((?:[^/]+/)*[^/]*[A-Z][^/]*(?:/.*)?)",
+      "destination": "/_seo/spa.html"
+    },
+    {
+      "source": "/:seoPath((?:[^/]+/)*[^/]+){/}?",
+      "destination": "/:seoPath/index.html"
     }
   ],
   "headers": [
@@ -23,5 +47,18 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/page.mjs": {
+      "includeFiles": "dist/index.html",
+      "regions": [
+        "arn1"
+      ]
+    },
+    "api/sitemap.mjs": {
+      "regions": [
+        "arn1"
+      ]
+    }
+  }
 }

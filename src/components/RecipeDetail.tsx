@@ -3,52 +3,8 @@ import React from "react";
 import type { Recipe } from "../types";
 import { Volume2 } from "react-feather";
 import { Link } from "react-router-dom";
+import { extractIngredientSlug, recipeIngredients, recipeSteps } from "../seo/recipe-content.mjs";
 
-
-// Palavras que não queremos usar como ingrediente principal
-const STOPWORDS = [
-  "de","da","do","dos","das",
-  "uma","um","uns","umas","meia","meio",
-  "dente","dentes","colher","colheres","chá","sopa","café",
-  "mão","punhado","pitada","fio","folha","folhas",
-  "qb","q.b","q.b.","quanto","baste"
-];
-
-const UNITS = [
-  "g","kg","mg","ml","cl","dl","l"
-];
-
-const DESCRIPTORS = [
-  "pequeno","pequena","pequenos","pequenas",
-  "médio","média","médios","médias",
-  "grande","grandes",
-  "fresco","fresca","frescos","frescas",
-  "congelado","congelada","congelados","congeladas",
-  "picado","picada","picados","picadas",
-  "opcional","opcionais",
-  "gosto","aprox","aproximadamente","branco","tinto","maduro","verde","roxa","branca","maduros","madura","maduras",
-  "fino","fina","escorrido","cozido","cozida","escorrida"
-];
-
-function extractIngredientSlug(text: string) {
-  const cleaned = text
-    .toLowerCase()
-    .replace(/[0-9]/g, "")
-    .replace(/[^a-zà-ÿ\s]/gi, "")
-    .split(/\s+/)
-    .filter(
-      (w) =>
-        w &&
-        w.length > 2 &&
-        !STOPWORDS.includes(w) &&
-        !UNITS.includes(w) &&
-        !DESCRIPTORS.includes(w)
-    );
-
-  if (cleaned.length === 0) return null;
-
-  return cleaned[cleaned.length - 1];
-}
 
 interface RecipeDetailProps {
   recipe: Recipe;
@@ -63,38 +19,8 @@ const RecipeDetail: React.FC<RecipeDetailProps> = ({
   favorites,
   toggleFavorite,
 }) => {
-  // Normalizar ingredientes
-  const ingredients = Array.isArray(recipe.ingredients)
-    ? recipe.ingredients
-        .flatMap((item) =>
-          item
-            .toString()
-            .split(/\n+/)
-            .map((i) => i.trim())
-            .filter((i) => i.length > 0)
-        )
-    : typeof recipe.ingredients === "string"
-    ? recipe.ingredients
-        .split(/\n|,|;/)
-        .map((i) => i.trim())
-        .filter((i) => i.length > 0)
-    : [];
-
-  // Normalizar passos
-  const steps = Array.isArray(recipe.steps)
-    ? recipe.steps.flatMap((item) =>
-        item
-          .toString()
-          .split(/\n+/)
-          .map((s) => s.trim())
-          .filter((s) => s.length > 0)
-      )
-    : typeof recipe.steps === "string"
-    ? recipe.steps
-        .split(/\n+/)
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0)
-    : [];
+  const ingredients = recipeIngredients(recipe.ingredients);
+  const steps = recipeSteps(recipe.steps);
 
   return (
     <div className="p-6 sm:p-8 text-charcoal">

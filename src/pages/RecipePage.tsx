@@ -4,6 +4,9 @@ import { supabase } from "../lib/supabase";
 import RecipeDetail from "../components/RecipeDetail";
 import Header from "../components/Header"; 
 import type { Recipe } from "../types";
+import { applyMetadata } from "../seo/browser";
+import { missingRecipeMetadata, recipeMetadata } from "../seo/metadata.mjs";
+import { readRecipeSnapshot, recipeSnapshotId } from "../seo/recipe-snapshot.mjs";
 
 export default function RecipePage() {
   const { id } = useParams();
@@ -27,40 +30,50 @@ export default function RecipePage() {
     });
   };
 
- useEffect(() => {
-  if (!id) return; // ← impede erro se o id ainda não estiver carregado
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
 
-  async function fetchRecipe() {
-    const { data, error } = await supabase
-      .from("recipes")
-      .select("*")
-      .eq("id", String(id)) // ← CORREÇÃO CRUCIAL
-      .single();
+    async function fetchRecipe() {
+      const initial = document.getElementById(recipeSnapshotId);
+      const snapshot = id && navigator.onLine
+        ? readRecipeSnapshot(initial?.textContent, id, Date.now()) as Recipe | null
+        : null;
+      if (snapshot) {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (!active) return;
+        initial?.remove();
+        if (!session && !sessionError) {
+          setRecipe(snapshot);
+          setLoading(false);
+          return;
+        }
+      } else {
+        initial?.remove();
+      }
 
-    if (!error && data) {
-      setRecipe(data as Recipe);
+      const { data, error } = await supabase
+        .from("recipes")
+        .select("*")
+        .eq("id", String(id))
+        .maybeSingle();
+
+      if (!active) return;
+      if (!error && data) {
+        const found = data as Recipe;
+        setRecipe(found);
+        const serverExcluded = document.head.querySelector('title')?.dataset.recipeId === id
+          && document.head.querySelector('meta[name="robots"]')?.getAttribute('content') === 'noindex';
+        if (!serverExcluded) applyMetadata(recipeMetadata(found));
+      } else if (!error || error.code === '22P02') {
+        applyMetadata(missingRecipeMetadata);
+      }
+      setLoading(false);
     }
-    setLoading(false);
-  }
 
-  fetchRecipe();
-}, [id]);
-
-  
-// 👇 NOVO useEffect para SEO
-useEffect(() => {
-  if (!recipe) return;
-
-  document.title = `${recipe.title} | Receitas do Que Há`;
-
-  const meta = document.querySelector('meta[name="description"]');
-  if (meta) {
-    meta.setAttribute(
-      "content",
-      `Receita de ${recipe.title} com ingredientes simples e passo a passo completo no site Receitas do Que Há.`
-    );
-  }
-}, [recipe]);
+    fetchRecipe();
+    return () => { active = false; };
+  }, [id]);
 
   if (loading) return <p className="p-6">A carregar receita...</p>;
   if (!recipe) return <p className="p-6">Receita não encontrada.</p>;

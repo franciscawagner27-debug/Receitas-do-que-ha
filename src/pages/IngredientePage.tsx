@@ -23,22 +23,9 @@ const IngredientePage: React.FC = () => {
       .join(" ") || "";
 
   useEffect(() => {
-  document.title = `Receitas com ${title} | Receitas do Que Há`;
+    fetchRecipes();
+  }, [nome]);
 
-  const metaDescription = document.querySelector(
-    'meta[name="description"]'
-  );
-
-  if (metaDescription) {
-    metaDescription.setAttribute(
-      "content",
-      `Descubra várias receitas com ${title.toLowerCase()} que pode preparar com ingredientes simples que já tem em casa.`
-    );
-  }
-
-  fetchRecipes();
-}, [nome]);
-  
   async function fetchRecipes() {
     const { data, error } = await getRecipes();
 
