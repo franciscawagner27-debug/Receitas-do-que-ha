@@ -21,3 +21,4 @@ export async function getRecipes(): Promise<{ data: Recipe[] | null; error: unkn
   catch (error) { return { data: null, error }; }
 }
 export const invalidateRecipeCatalogue = cache.invalidate;
+export const findCachedRecipe = cache.find;

@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/semgluten{/}?", "destination": "/sem-gluten", "permanent": true },
+    { "source": "/dicas/como-organizar-jantar{/}?", "destination": "/para-grupos/como-organizar-jantar", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",
@@ -6,7 +10,19 @@
     },
     {
       "source": "/:recipeRoute([rR][eE][cC][eE][iI][tT][aA])/:id{/}?",
-      "destination": "/api/page?seoRecipeId=:id"
+      "destination": "/api/page?seoPath=/receita/:id"
+    },
+    {
+      "source": "/recipe/:id([a-fA-F0-9-]{36}){/}?",
+      "destination": "/api/page?seoPath=/recipe/:id"
+    },
+    {
+      "source": "/catalogo{/}?",
+      "destination": "/api/page?seoPath=/catalogo"
+    },
+    {
+      "source": "/catalogo/:page([1-9][0-9]*){/}?",
+      "destination": "/api/page?seoPath=/catalogo/:page"
     },
     {
       "source": "/admin{/}?",

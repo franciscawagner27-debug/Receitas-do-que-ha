@@ -31,7 +31,7 @@ import SobremesasParaGrupos from "./pages/SobremesasParaGrupos";
 import ScrollToTop from "./components/ScrollToTop";
 
 import { PageMetadata } from "./seo/browser";
-import { recipePath } from "./seo/metadata.mjs";
+import { cataloguePath, cataloguePageSize, recipePath } from "./seo/metadata.mjs";
 
 // URL da função de IA no Supabase
 const AI_FUNCTION_URL =
@@ -173,7 +173,7 @@ function HomePage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [selectedCategory, setSelectedCategory] = useState("Todas");
-  const PAGE_SIZE = 30;
+  const PAGE_SIZE = cataloguePageSize;
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   // IA – receita gerada
@@ -661,42 +661,42 @@ async function fetchRecipes() {
         <div className="max-w-3xl mx-auto text-center">
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <Link
-              to="/receitas-com-frango"
+              to="/ingrediente/frango"
               className="bg-white border border-olive/30 rounded-xl py-3 px-4 shadow-sm hover:shadow-md hover:border-olive transition"
             >
               🍗 Receitas com Frango
             </Link>
 
             <Link
-              to="/receitas-com-ovos"
+              to="/ingrediente/ovos"
               className="bg-white border border-olive/30 rounded-xl py-3 px-4 shadow-sm hover:shadow-md hover:border-olive transition"
             >
               🥚 Receitas com Ovos
             </Link>
 
             <Link
-              to="/receitas-com-atum"
+              to="/ingrediente/atum"
               className="bg-white border border-olive/30 rounded-xl py-3 px-4 shadow-sm hover:shadow-md hover:border-olive transition"
             >
               🐟 Receitas com Atum
             </Link>
 
             <Link
-              to="/receitas-com-arroz"
+              to="/ingrediente/arroz"
               className="bg-white border border-olive/30 rounded-xl py-3 px-4 shadow-sm hover:shadow-md hover:border-olive transition"
             >
               🍚 Receitas com Arroz
             </Link>
 
             <Link
-              to="/receitas-com-batata"
+              to="/ingrediente/batata"
               className="bg-white border border-olive/30 rounded-xl py-3 px-4 shadow-sm hover:shadow-md hover:border-olive transition"
             >
               🥔 Receitas com Batata
             </Link>
 
             <Link
-              to="/receitas-com-massa"
+              to="/ingrediente/massa"
               className="bg-white border border-olive/30 rounded-xl py-3 px-4 shadow-sm hover:shadow-md hover:border-olive transition"
             >
               🍝 Receitas com Massa
@@ -797,12 +797,22 @@ async function fetchRecipes() {
 
               {hasMore && !hasSearch && (
                 <div className="text-center mt-10">
-                  <button
-                    onClick={() => setPage((prev) => prev + 1)}
-                    className="px-6 py-3 bg-olive text-white rounded-xl hover:bg-terracotta transition"
+                  <a
+                    href={cataloguePath()}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      setPage((prev) => prev + 1);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== ' ') return;
+                      event.preventDefault();
+                      event.currentTarget.click();
+                    }}
+                    className="inline-block px-6 py-3 bg-olive text-white rounded-xl hover:bg-terracotta transition"
                   >
                     Carregar mais receitas
-                  </button>
+                  </a>
                 </div>
               )}
             </>

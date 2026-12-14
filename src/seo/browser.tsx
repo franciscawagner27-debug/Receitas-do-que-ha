@@ -17,7 +17,9 @@ function setHeadTag(selector: string, create: () => HTMLElement, attribute: stri
 
 export function applyMetadata(metadata: Metadata) {
   document.title = metadata.title;
-  document.head.querySelector('title')?.removeAttribute('data-recipe-id');
+  const title = document.head.querySelector('title');
+  title?.removeAttribute('data-recipe-id');
+  title?.removeAttribute('data-recipe-status');
   setHeadTag('link[rel="canonical"]', () => {
     const tag = document.createElement('link');
     tag.rel = 'canonical';

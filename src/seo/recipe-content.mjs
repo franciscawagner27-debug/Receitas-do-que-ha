@@ -57,3 +57,9 @@ export const recipeIngredients = value => recipeLines(value, /\n|,|;/);
 
 /** @param {unknown} value */
 export const recipeSteps = value => recipeLines(value, /\n+/);
+
+/** @param {unknown} value */
+export const recipeIngredientLinks = value => recipeIngredients(value).flatMap(text => {
+  const slug = extractIngredientSlug(text);
+  return slug ? [{ text, slug }] : [];
+});

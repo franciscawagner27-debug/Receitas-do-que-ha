@@ -1,7 +1,10 @@
-import { extractIngredientSlug, recipeIngredients, recipeSteps } from './recipe-content.mjs';
+import { recipeIngredientLinks, recipeSteps } from './recipe-content.mjs';
 
 export const SITE_URL = 'https://receitasdoqueha.pt';
 const brand = 'Receitas do Que Há';
+export const isRecipeId = id => typeof id === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id);
+export const cataloguePageSize = 30;
+export const cataloguePath = (page = 1) => page === 1 ? '/catalogo' : `/catalogo/${page}`;
 const pages = {
   '/': [`${brand} | Receitas com os ingredientes que tem em casa`, 'O Receitas do Que Há é o site oficial onde pode descobrir receitas simples e rápidas feitas com os ingredientes que já tem em casa. Pesquise por ingredientes ou explore sugestões práticas e portuguesas.'],
   '/sobre': [`${brand} – Sobre o Projeto`, 'Conheça o projeto Receitas do Que Há e descubra como encontrar receitas com os ingredientes que já tem em casa.'],
@@ -31,6 +34,11 @@ export const ingredientAliasPaths = [...ingredientAliases].map(ingredient => `/r
 export function pageRoute(pathname) {
   const [section, segment, extra] = pathname.replace(/\/+$/, '').slice(1).split('/');
   const path = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  if (pathname === '/catalogo' || pathname === '/catalogo/') return { kind: 'catalogue', page: 1 };
+  if (section === 'catalogo' && segment && extra === undefined && /^[1-9]\d*$/.test(segment)) {
+    const page = Number(segment);
+    if (Number.isSafeInteger((page - 1) * cataloguePageSize)) return { kind: 'catalogue', page };
+  }
   if (path === '/index.html') return { kind: 'page', path: '/' };
   if (Object.prototype.hasOwnProperty.call(pages, path)) return { kind: 'page', path };
   if (path.endsWith('/index.html')) {
@@ -44,6 +52,7 @@ export function pageRoute(pathname) {
     let decoded;
     try { decoded = decodeURIComponent(segment); } catch { return { kind: 'missing' }; }
     if (section.toLowerCase() === 'receita') return { kind: 'recipe', id: decoded };
+    if (section === 'recipe' && isRecipeId(decoded)) return { kind: 'legacyRecipe', id: decoded };
     if (section.toLowerCase() === 'ingrediente') return { kind: 'ingredient', name: decoded };
   }
   const alias = path.match(/^\/receitas-com-([^/]+)$/)?.[1];
@@ -76,6 +85,15 @@ export function pageMetadata(route) {
 /** @param {string} id */
 export const recipePath = id => `/receita/${encodeURIComponent(id)}`;
 
+/** @param {number} page */
+export function catalogueMetadata(page) {
+  return {
+    title: `Catálogo de receitas${page > 1 ? ` – Página ${page}` : ''} | ${brand}`,
+    description: 'Explore o catálogo de receitas do Receitas do Que Há.',
+    canonical: SITE_URL + cataloguePath(page),
+  };
+}
+
 /** @param {{ id: string, title: string, image?: string | null, ingredients?: unknown, steps?: unknown, time_minutes?: number | null }} recipe @returns {Metadata} */
 export function recipeMetadata(recipe) {
   const canonical = SITE_URL + recipePath(recipe.id);
@@ -88,7 +106,7 @@ export function recipeMetadata(recipe) {
   try { if (recipe.image) image = new URL(recipe.image, SITE_URL); } catch { /* Invalid image URL. */ }
   if (!recipe.title.trim() || !image || !['https:', 'http:'].includes(image.protocol)) return metadata;
 
-  const ingredients = recipeIngredients(recipe.ingredients).filter(extractIngredientSlug);
+  const ingredients = recipeIngredientLinks(recipe.ingredients).map(({ text }) => text);
   const steps = recipeSteps(recipe.steps);
   return {
     ...metadata,
