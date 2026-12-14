@@ -22,13 +22,21 @@ export function createCatalogueCache(options: {
     memory = undefined;
     try { options.storage?.removeItem(CATALOGUE_KEY); options.storage?.removeItem('recipes'); options.storage?.removeItem('recipes_time'); } catch { /* Memory/network still work. */ }
   }
-  async function read(): Promise<Recipe[]> {
-    if (fresh(memory)) return clone(memory.rows);
+  function storedEntry(): Entry | undefined {
     try {
       const stored = options.storage?.getItem(CATALOGUE_KEY);
-      const entry = stored ? JSON.parse(stored) as Entry : undefined;
-      if (fresh(entry)) { memory = entry; return clone(entry.rows); }
-    } catch { /* Corrupt/disabled storage must not hide recipes. */ }
+      return stored ? JSON.parse(stored) as Entry : undefined;
+    } catch { return undefined; }
+  }
+  function find(id: string): Recipe | null {
+    const entry = fresh(memory) ? memory : storedEntry();
+    const recipe = fresh(entry) ? entry.rows.find(row => row?.id === id) : undefined;
+    return recipe ? JSON.parse(JSON.stringify(recipe)) as Recipe : null;
+  }
+  async function read(): Promise<Recipe[]> {
+    if (fresh(memory)) return clone(memory.rows);
+    const entry = storedEntry();
+    if (fresh(entry)) { memory = entry; return clone(entry.rows); }
     if (pending?.generation === generation) return clone(await pending.promise);
     const startedAt = generation;
     const promise = (async () => {
@@ -52,5 +60,5 @@ export function createCatalogueCache(options: {
   }
   // Storage events are emitted in other tabs; don't remove the entry just written there.
   function externalChange() { generation++; memory = undefined; }
-  return { read, invalidate, externalChange };
+  return { read, find, invalidate, externalChange };
 }

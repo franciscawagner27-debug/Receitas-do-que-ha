@@ -6,6 +6,10 @@ import { ingredientAliasPaths, pageMetadata, pageRoute, publicPagePaths } from '
 import { methodNotAllowed, pageResponse, renderPage, sendResponse, sitemapResponse, supportsReadMethod } from './server/seo.mjs'
 
 const staticPaths = new Set([...publicPagePaths, ...ingredientAliasPaths].filter(path => path !== '/' && path !== '/privacidade'))
+const redirects = new Map([
+  ['/semgluten', '/sem-gluten'],
+  ['/dicas/como-organizar-jantar', '/para-grupos/como-organizar-jantar'],
+])
 
 export default defineConfig(({ command }) => {
   let dist: string
@@ -36,10 +40,16 @@ export default defineConfig(({ command }) => {
             const path = pathname.replace(/\/+$/, '') || '/'
             const route = pageRoute(path)
             try {
-              if (route.kind === 'recipe' || path === '/sitemap.xml') {
+              const target = redirects.get(path)
+              if (target) {
+                const search = new URL(request.url ?? '/', 'http://localhost').search
+                await sendResponse(request, response, new Response(null, { status: 308, headers: { Location: target + search } }))
+                return
+              }
+              if (route.kind === 'recipe' || route.kind === 'legacyRecipe' || route.kind === 'catalogue' || path === '/sitemap.xml') {
                 if (!supportsReadMethod(request.method)) {
                   await sendResponse(request, response, methodNotAllowed())
-                } else if (route.kind === 'recipe') {
+                } else if (path !== '/sitemap.xml') {
                   const template = await readFile(resolve(dist, 'index.html'), 'utf8')
                   await sendResponse(request, response, await pageResponse(path, template, env))
                 } else {

@@ -17,6 +17,24 @@ test('reload uses stored catalogue; expiry fetches current recipes', async () =>
   await createCatalogueCache(options).read(); assert.equal((await createCatalogueCache(options).read())[0].id,'1');
   now+=CATALOGUE_TTL; assert.equal((await createCatalogueCache(options).read())[0].id,'2');
 });
+test('a fallback recipe is available from a fresh cache without starting a request', async () => {
+  const storage = disk();
+  let now = 10;
+  let calls = 0;
+  const recipe = { id: 'a', ingredients: ['arroz'] };
+  const options = { storage, now: () => now, readPage: async () => { calls++; return [recipe]; } };
+  const cache = createCatalogueCache(options);
+  assert.equal(cache.find('a'), null);
+  assert.equal(calls, 0);
+  await cache.read();
+  const found = createCatalogueCache(options).find('a');
+  found.ingredients.push('tomate');
+  assert.deepEqual(cache.find('a'), recipe);
+  assert.equal(cache.find('b'), null);
+  now += CATALOGUE_TTL;
+  assert.equal(cache.find('a'), null);
+  assert.equal(calls, 1);
+});
 test('complete catalogue survives API pagination', async () => {
   const all=Array.from({length:7},(_,i)=>({id:String(i)})); const ranges=[];
   const cache=createCatalogueCache({pageSize:3,readPage:async(from,to)=>{ranges.push([from,to]);return all.slice(from,to+1);}});

@@ -3,7 +3,7 @@ import React from "react";
 import type { Recipe } from "../types";
 import { Volume2 } from "react-feather";
 import { Link } from "react-router-dom";
-import { extractIngredientSlug, recipeIngredients, recipeSteps } from "../seo/recipe-content.mjs";
+import { extractIngredientSlug, recipeIngredientLinks, recipeIngredients, recipeSteps } from "../seo/recipe-content.mjs";
 
 
 interface RecipeDetailProps {
@@ -20,6 +20,7 @@ const RecipeDetail: React.FC<RecipeDetailProps> = ({
   toggleFavorite,
 }) => {
   const ingredients = recipeIngredients(recipe.ingredients);
+  const ingredientLinks = recipeIngredientLinks(recipe.ingredients);
   const steps = recipeSteps(recipe.steps);
 
   return (
@@ -86,22 +87,13 @@ const RecipeDetail: React.FC<RecipeDetailProps> = ({
 
       <ul className="list-disc list-inside space-y-1 mb-6">
         {ingredients.length > 0 ? (
-    ingredients.map((ing, i) => {
-const mainIngredient = extractIngredientSlug(ing);
-if (!mainIngredient) return null;
-   
-
-  return (
-    <li key={i}>
-      <Link
-        to={`/ingrediente/${mainIngredient}`}
-        className="text-olive hover:underline"
-      >
-        {ing}
-      </Link>
-    </li>
-  );
-})
+          ingredientLinks.map(({ text, slug }, i) => (
+            <li key={i}>
+              <Link to={`/ingrediente/${slug}`} className="text-olive hover:underline">
+                {text}
+              </Link>
+            </li>
+          ))
         ) : (
           <li>Sem ingredientes registados.</li>
         )}

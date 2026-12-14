@@ -6,12 +6,21 @@ import Header from "../components/Header";
 import type { Recipe } from "../types";
 import { applyMetadata } from "../seo/browser";
 import { missingRecipeMetadata, recipeMetadata } from "../seo/metadata.mjs";
-import { readRecipeSnapshot, recipeSnapshotId } from "../seo/recipe-snapshot.mjs";
+import { isFreshRecipeSnapshot, parseRecipeSnapshot, recipeSnapshotId } from "../seo/recipe-snapshot.mjs";
+import { readRecipe } from "../seo/recipe-read.mjs";
+import { findCachedRecipe } from "../lib/recipeCatalogue";
 
 export default function RecipePage() {
-  const { id } = useParams();
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { id = "" } = useParams();
+  const [initial] = useState(() => {
+    const title = document.head.querySelector('title');
+    return {
+      snapshot: parseRecipeSnapshot(document.getElementById(recipeSnapshotId)?.textContent, id),
+      status: title?.dataset.recipeId === id ? title.dataset.recipeStatus : undefined,
+    };
+  });
+  const [recipe, setRecipe] = useState<Recipe | null>(initial.snapshot?.recipe ?? null);
+  const [status, setStatus] = useState(initial.status === '404' ? 'missing' : initial.status === '503' ? 'unavailable' : 'loading');
 
   // Favoritos (para manter o comportamento igual ao da HomePage)
   const [favorites, setFavorites] = useState<number[]>(() => {
@@ -31,52 +40,51 @@ export default function RecipePage() {
   };
 
   useEffect(() => {
-    if (!id) return;
     let active = true;
 
     async function fetchRecipe() {
-      const initial = document.getElementById(recipeSnapshotId);
-      const snapshot = id && navigator.onLine
-        ? readRecipeSnapshot(initial?.textContent, id, Date.now()) as Recipe | null
-        : null;
-      if (snapshot) {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        if (!active) return;
-        initial?.remove();
-        if (!session && !sessionError) {
-          setRecipe(snapshot);
-          setLoading(false);
-          return;
-        }
-      } else {
-        initial?.remove();
+      // Let the first effect finish cancelling before a Strict Mode re-run makes a request.
+      await Promise.resolve();
+      if (!active) return;
+      document.getElementById(recipeSnapshotId)?.remove();
+      if (initial.status === '404') return;
+      const { snapshot } = initial;
+      if (navigator.onLine && snapshot && isFreshRecipeSnapshot(snapshot, Date.now())) {
+        try {
+          const { data: { session }, error } = await supabase.auth.getSession();
+          if (!active) return;
+          if (!session && !error) {
+            setStatus('ready');
+            return;
+          }
+        } catch { /* The public snapshot remains available if the live read fails. */ }
       }
-
-      const { data, error } = await supabase
-        .from("recipes")
-        .select("*")
-        .eq("id", String(id))
-        .maybeSingle();
 
       if (!active) return;
-      if (!error && data) {
-        const found = data as Recipe;
-        setRecipe(found);
-        const serverExcluded = document.head.querySelector('title')?.dataset.recipeId === id
-          && document.head.querySelector('meta[name="robots"]')?.getAttribute('content') === 'noindex';
-        if (!serverExcluded) applyMetadata(recipeMetadata(found));
-      } else if (!error || error.code === '22P02') {
+      const result = await readRecipe(id, () => supabase
+        .from("recipes")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle<Recipe>(), () => snapshot?.recipe ?? findCachedRecipe(id.toLowerCase()));
+      if (!active) return;
+      setRecipe(result.recipe);
+      setStatus(result.kind);
+      if (result.recipe) {
+        applyMetadata(recipeMetadata(result.recipe));
+      } else if (result.kind === 'missing') {
         applyMetadata(missingRecipeMetadata);
       }
-      setLoading(false);
     }
 
     fetchRecipe();
     return () => { active = false; };
-  }, [id]);
+  }, [id, initial]);
 
-  if (loading) return <p className="p-6">A carregar receita...</p>;
-  if (!recipe) return <p className="p-6">Receita não encontrada.</p>;
+  if (!recipe) {
+    if (status === 'missing') return <p className="p-6">Receita não encontrada.</p>;
+    if (status === 'unavailable') return <p className="p-6">Receita temporariamente indisponível. Tente novamente.</p>;
+    return <p className="p-6">A carregar receita...</p>;
+  }
 
   return (
     <div className="min-h-screen bg-beige text-charcoal font-sans">
