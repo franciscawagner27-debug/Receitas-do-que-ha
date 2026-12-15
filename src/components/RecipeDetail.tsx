@@ -1,4 +1,5 @@
 import RecipeImage from './RecipeImage';
+import AppStoreInvite from './AppStoreInvite';
 import React from "react";
 import type { Recipe } from "../types";
 import { Volume2 } from "react-feather";
@@ -134,6 +135,10 @@ const RecipeDetail: React.FC<RecipeDetailProps> = ({
           <li>Sem passos registados.</li>
         )}
       </ol>
+
+      <div className="mb-6">
+        <AppStoreInvite />
+      </div>
 
       {/* TAGS */}
       {recipe.tags && recipe.tags.length > 0 && (
